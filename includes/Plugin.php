@@ -36,6 +36,7 @@ use LightweightPlugins\Img\Media\RowActions;
 use LightweightPlugins\Img\Media\SavingsColumn;
 use LightweightPlugins\Img\Media\StatusFilter;
 use LightweightPlugins\Img\Rest\Admin\Routes as AdminRoutes;
+use LightweightPlugins\Img\Upload\ClientSubsizeFormat;
 use LightweightPlugins\Img\Upload\OutputFormatMap;
 use LightweightPlugins\Img\Upload\Rules\RuleMigration;
 use LightweightPlugins\Img\Upload\SmartCrop\CropScheduler;
@@ -67,6 +68,7 @@ final class Plugin {
 		CropScheduler::register();
 		NotFoundRedirect::register();
 		OutputFormatMap::register();
+		ClientSubsizeFormat::register();
 		new UploadInterceptor();
 
 		// REST requests are not is_admin(): the admin routes register on

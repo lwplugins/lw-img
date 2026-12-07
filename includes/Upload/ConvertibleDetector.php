@@ -88,6 +88,21 @@ final class ConvertibleDetector {
 		return null === $this->file_rules_reason( $file_path );
 	}
 
+	/**
+	 * Whether the user's file rules keep this file as it is: a pattern rule
+	 * excludes it, or it falls outside the file-size window. A file that does
+	 * not exist yet (a name being reserved) is judged by the patterns alone.
+	 * Fires no skip action — used where core asks about the output format.
+	 *
+	 * @param string $file_path Absolute file path.
+	 * @return bool
+	 */
+	public function keeps_original( string $file_path ): bool {
+		$reason = $this->file_rules_reason( $file_path );
+
+		return null !== $reason && 'file not readable' !== $reason;
+	}
+
 	private function passes_common_rules( string $file_path, string $mime_type, int $attachment_id = 0 ): bool {
 		if ( '' === (string) Options::get( 'api_key' ) ) {
 			return $this->skip( $file_path, 'no API key', $attachment_id );

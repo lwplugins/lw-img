@@ -53,6 +53,7 @@ final class OutputFormatMapTest extends MonkeyTestCase {
 
 	protected function tearDown(): void {
 		Options::clear_cache();
+		OutputFormatMap::reset();
 		parent::tearDown();
 	}
 
@@ -162,5 +163,107 @@ final class OutputFormatMapTest extends MonkeyTestCase {
 		$map = OutputFormatMap::map( [ 'image/heic' => 'image/jpeg' ] );
 
 		$this->assertSame( [ 'image/heic' => 'image/jpeg' ], $map );
+	}
+
+	public function test_leaves_a_file_excluded_by_a_rule_unmapped(): void {
+		$this->options(
+			[
+				'api_key'       => 'test-key',
+				'auto_convert'  => true,
+				'output_format' => 'webp',
+				'pattern_rules' => [
+					[
+						'pattern' => '*skipimg*',
+						'action'  => 'exclude',
+						'value'   => '',
+					],
+				],
+			]
+		);
+
+		$map = OutputFormatMap::map(
+			[ 'image/png' => 'image/png' ],
+			'/var/www/wp-content/uploads/2026/12/skipimg-proba.png',
+			'image/png'
+		);
+
+		$this->assertSame( [ 'image/png' => 'image/png' ], $map );
+	}
+
+	public function test_maps_a_file_no_exclusion_rule_matches(): void {
+		$this->options(
+			[
+				'api_key'       => 'test-key',
+				'auto_convert'  => true,
+				'output_format' => 'webp',
+				'pattern_rules' => [
+					[
+						'pattern' => '*skipimg*',
+						'action'  => 'exclude',
+						'value'   => '',
+					],
+				],
+			]
+		);
+
+		$map = OutputFormatMap::map(
+			[ 'image/png' => 'image/png' ],
+			'/var/www/wp-content/uploads/2026/12/proba.png',
+			'image/png'
+		);
+
+		$this->assertSame( 'image/webp', $map['image/png'] );
+	}
+
+	public function test_leaves_a_mime_type_outside_the_scope_unmapped(): void {
+		$this->options(
+			[
+				'api_key'       => 'test-key',
+				'auto_convert'  => true,
+				'output_format' => 'webp',
+				'mime_types'    => [ 'image/jpeg' ],
+			]
+		);
+
+		$map = OutputFormatMap::map( [] );
+
+		$this->assertSame( 'image/webp', $map['image/jpeg'] );
+		$this->assertArrayNotHasKey( 'image/png', $map );
+	}
+
+	public function test_leaves_a_file_below_the_size_window_unmapped(): void {
+		$this->options(
+			[
+				'api_key'         => 'test-key',
+				'auto_convert'    => true,
+				'output_format'   => 'webp',
+				'min_filesize_kb' => 1,
+			]
+		);
+		$file = (string) tempnam( sys_get_temp_dir(), 'lwimg' );
+
+		try {
+			$map = OutputFormatMap::map( [ 'image/png' => 'image/png' ], $file );
+		} finally {
+			unlink( $file );
+		}
+
+		$this->assertSame( [ 'image/png' => 'image/png' ], $map );
+	}
+
+	public function test_leaves_a_file_the_plugin_kept_unmapped(): void {
+		$this->options(
+			[
+				'api_key'       => 'test-key',
+				'auto_convert'  => true,
+				'output_format' => 'webp',
+			]
+		);
+		$file = '/var/www/wp-content/uploads/2026/12/proba.png';
+
+		OutputFormatMap::keep( $file );
+
+		$this->assertSame( [ 'image/png' => 'image/png' ], OutputFormatMap::map( [ 'image/png' => 'image/png' ], $file ) );
+		$this->assertSame( 'image/webp', OutputFormatMap::map( [], '/var/www/wp-content/uploads/2026/12/masik.png' )['image/png'] );
 	}
 }

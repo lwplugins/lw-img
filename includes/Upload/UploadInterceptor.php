@@ -80,6 +80,7 @@ final class UploadInterceptor {
 			$result = $client->optimize( $request );
 
 			if ( ! $result->is_smaller() ) {
+				OutputFormatMap::keep( $file );
 				/**
 				 * Fires when a file is not converted. Despite the name, it also
 				 * fires for bulk / on-demand runs of existing attachments.
@@ -111,6 +112,7 @@ final class UploadInterceptor {
 			$swapped = $this->swapper->swap( $file, (string) ( $upload['url'] ?? '' ), $result );
 
 			CropScheduler::record( (string) $swapped['file'] );
+			ClientSubsizeFormat::remember( (string) $swapped['file'] );
 
 			$backup_rel = $swapped['lw_img_backup'] ?? null;
 			unset( $swapped['lw_img_backup'] );
@@ -189,11 +191,13 @@ final class UploadInterceptor {
 			 * @param array<string, mixed> $context   Always an array, possibly empty; attachment_id is optional.
 			 */
 			do_action( 'lw_img_upload_failed', $file, $e->getMessage(), [] );
+			OutputFormatMap::keep( $file );
 			return $upload;
 		} catch ( Throwable $e ) {
 			Logger::error( 'upload unexpected error', [ 'msg' => $e->getMessage() ] );
 			/** This action is documented in includes/Upload/UploadInterceptor.php */
 			do_action( 'lw_img_upload_failed', $file, $e->getMessage(), [] );
+			OutputFormatMap::keep( $file );
 			return $upload;
 		}
 	}

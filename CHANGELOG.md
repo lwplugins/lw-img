@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.0.6] - 2026-12-07
+
+### Fixed
+- WordPress 7.2 browser uploads: a PNG or JPEG excluded by a rule, outside the file-size limits or of a type not selected for conversion, or one the plugin kept because the WebP was not smaller or the API failed, now stays in its own format instead of being turned into WebP by WordPress and the browser while the media library still listed it as PNG.
+- WordPress 7.2 browser uploads: when the plugin converts an upload to WebP (or AVIF), the browser now makes the smaller sizes in the same format, instead of PNG or JPEG next to a WebP main file.
+
 ## [2.0.5] - 2026-11-25
 
 ### Fixed

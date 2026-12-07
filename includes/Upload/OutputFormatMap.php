@@ -43,10 +43,48 @@ use LightweightPlugins\Img\Options;
  *   nothing server-side either, so the browser must not convert anything
  *   in its place (a fresh, unconfigured install must behave stock).
  *
+ * The map also follows the plugin's own per-file decisions. WordPress 7.2
+ * passes the file name to this filter and acts on the answer for the main
+ * file too: a PNG matching an exclusion rule or outside the file-size
+ * window, or a type outside the
+ * plugin's mime scope, would otherwise be converted by core on the server
+ * and by the browser for its sub-sizes, while the plugin left it alone.
+ *
  * GIF is deliberately absent (a client-side conversion would flatten
  * animation) and HEIC stays on core's own heic-to-jpeg mapping.
  */
 final class OutputFormatMap {
+
+	/**
+	 * Uploads the plugin kept as they are during this request (the result
+	 * was not smaller, or the API failed). Core must not convert those
+	 * either: it would swap the main file while the record keeps the old
+	 * MIME type.
+	 *
+	 * @var array<string, true>
+	 */
+	private static array $kept = [];
+
+	/**
+	 * Record an upload the plugin decided to keep unconverted.
+	 *
+	 * @param string $file Absolute path of the uploaded file.
+	 * @return void
+	 */
+	public static function keep( string $file ): void {
+		if ( '' !== $file ) {
+			self::$kept[ $file ] = true;
+		}
+	}
+
+	/**
+	 * Forget every kept upload (tests).
+	 *
+	 * @return void
+	 */
+	public static function reset(): void {
+		self::$kept = [];
+	}
 
 	/**
 	 * Hook the filter.
@@ -54,16 +92,17 @@ final class OutputFormatMap {
 	 * @return void
 	 */
 	public static function register(): void {
-		add_filter( 'image_editor_output_format', [ self::class, 'map' ] );
+		add_filter( 'image_editor_output_format', [ self::class, 'map' ], 10, 2 );
 	}
 
 	/**
 	 * Extend the mapping with the plugin's output format.
 	 *
-	 * @param array<string, string> $map Mime-to-mime output mapping.
+	 * @param array<string, string> $map      Mime-to-mime output mapping.
+	 * @param mixed                 $filename Path of the image, when core knows it.
 	 * @return array<string, string>
 	 */
-	public static function map( array $map ): array {
+	public static function map( array $map, $filename = '' ): array {
 		if ( ! self::is_rest_request() ) {
 			return $map;
 		}
@@ -80,10 +119,19 @@ final class OutputFormatMap {
 			return $map;
 		}
 
-		$target = 'avif' === Options::get( 'output_format' ) ? 'image/avif' : 'image/webp';
+		$filename = is_string( $filename ) ? $filename : '';
+		if ( '' !== $filename && ( isset( self::$kept[ $filename ] ) || ( new ConvertibleDetector() )->keeps_original( $filename ) ) ) {
+			return $map;
+		}
 
-		$map['image/jpeg'] = $target;
-		$map['image/png']  = $target;
+		$target  = 'avif' === Options::get( 'output_format' ) ? 'image/avif' : 'image/webp';
+		$allowed = (array) Options::get( 'mime_types' );
+
+		foreach ( [ 'image/jpeg', 'image/png' ] as $source ) {
+			if ( in_array( $source, $allowed, true ) ) {
+				$map[ $source ] = $target;
+			}
+		}
 
 		return $map;
 	}
