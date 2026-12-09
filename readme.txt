@@ -2,9 +2,9 @@
 Contributors: lwplugins
 Tags: image optimization, webp, image compression, performance, helloimg
 Requires at least: 6.6
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 2.0.6
+Stable tag: 2.0.7
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,10 @@ One extra API call per selected size per upload — the Upload tab shows the exa
 Yes. HelloImg includes 1,000 images/month free. After that, $0.001 per image.
 
 == Changelog ==
+
+= 2.0.7 =
+* Update: Tested up to WordPress 7.2.
+* Update: Development dependencies updated for open security advisories (build tooling only; the plugin code and the admin build are unchanged).
 
 = 2.0.6 =
 * Fix: WordPress 7.2 browser uploads: a PNG or JPEG excluded by a rule, outside the file-size limits or of a type not selected for conversion, or one the plugin kept because the WebP was not smaller or the API failed, now stays in its own format instead of being turned into WebP by WordPress and the browser while the media library still listed it as PNG.
