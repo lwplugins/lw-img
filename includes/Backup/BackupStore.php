@@ -42,6 +42,8 @@ final class BackupStore {
 	 *                     when the file is not inside the uploads directory.
 	 */
 	public function relative_for( string $file_path ): ?string {
+		// Kept defensive: a filtered upload_dir can still return an empty basedir, whatever the stub's shape says.
+		/** @var string $basedir */
 		$basedir = (string) wp_get_upload_dir()['basedir'];
 
 		if ( '' === $basedir || ! str_starts_with( $file_path, $basedir . '/' ) ) {

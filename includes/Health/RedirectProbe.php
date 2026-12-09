@@ -83,6 +83,8 @@ final class RedirectProbe {
 	 *                   request itself.
 	 */
 	public static function works(): ?bool {
+		// Kept defensive: a filtered upload_dir can still return an empty baseurl, whatever the stub's shape says.
+		/** @var string $base */
 		$base = wp_get_upload_dir()['baseurl'];
 		if ( '' === $base ) {
 			return null;
